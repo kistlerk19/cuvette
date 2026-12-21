@@ -1,4 +1,8 @@
 # Local development only. Not a deployment template.
+
+# Without a name Compose uses the folder's, "deploy", which other projects share.
+name: vette
+
 services:
   postgres:
     image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
@@ -30,6 +34,11 @@ services:
     volumes:
       - ./keycloak/vette-realm.json:/opt/keycloak/data/import/vette-realm.json:ro
       - ./keycloak/themes/vette:/opt/keycloak/themes/vette:ro
+    # The image has no curl. The port opens only after the realm is imported.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 2s
+      retries: 60
 
 volumes:
   postgres-data:

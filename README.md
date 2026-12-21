@@ -4,8 +4,8 @@ Digital forensics platform for evidence intake, chain of custody and analysis,
 built for agencies that may run it without internet access.
 
 **Status: scaffold.** Intake, custody and verification work from the command
-line. In the browser, people sign in through their agency's identity provider and
-see their own cases, read-only. Do not use it on real evidence yet; see the gaps in
+line. In the browser, people sign in through their agency's identity provider,
+open cases and decide who is on them. Do not use it on real evidence yet; see the gaps in
 [docs/threat-model.md](docs/threat-model.md).
 
 ## Try it
@@ -33,10 +33,24 @@ just api
 just web      # http://localhost:5180
 ```
 
-Sign in as `examiner`. The password is in `deploy/secrets/dev_user_password`. That
-account's subject, which `case_members` needs, is fixed in
-`deploy/keycloak/vette-realm.json`. Use Chrome or Firefox: Safari rejects the secure
-login cookies on plain `localhost`.
+Sign in as `examiner` or `administrator`. Both use the password in
+`deploy/secrets/dev_user_password`. Use Chrome or Firefox: Safari rejects the secure login
+cookies on plain `localhost`.
+
+### Appoint an administrator
+
+Administrators open cases and can change who is on any of them. They are appointed on the
+server with the database password, after they have signed in once:
+
+```sh
+just administrator add <username>
+just administrator remove <username>
+just administrator list
+```
+
+Nobody can add themselves to a case, so opening one takes two people: an administrator,
+and a lead who has also signed in once. Locally, sign in as each account, then run
+`just administrator add administrator`.
 
 ## Layout
 
@@ -49,4 +63,4 @@ login cookies on plain `localhost`.
 | `analyzers` | Sandboxed Python parsers and their contract |
 | `web` | Svelte interface |
 | `deploy` | Local development services, and the Keycloak theme that matches the interface |
-| `docs` | [Architecture and stack](docs/architecture.md), [roadmap](docs/roadmap.md), [threat model](docs/threat-model.md) |
+| `docs` | [Architecture and stack](docs/architecture.md), [case administration](docs/case-administration.md), [roadmap](docs/roadmap.md), [threat model](docs/threat-model.md) |

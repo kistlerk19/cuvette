@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { read, type Case, type Record, type User } from "./api";
-  import Cases from "./Cases.svelte";
+  import { read, ROLES, session, type Case, type Overview, type Record, type User } from "./api";
+  import Cases, { type Section } from "./Cases.svelte";
   import { chain, GENESIS } from "./chain";
   import Field from "./Field.svelte";
   import SignIn from "./SignIn.svelte";
@@ -15,26 +15,41 @@
     evidence_rejected: "Evidence refused",
   };
 
+  function describe({ action, member, role }: Record) {
+    if (action === "member_added" && role) return `${member} added as ${ROLES[role].name.toLowerCase()}`;
+    if (action === "member_removed") return `${member} removed`;
+    return ACTIONS[action] ?? action;
+  }
+
   type View =
     | { state: "checking" | "signed-out" | "unavailable" }
-    | { state: "signed-in"; user: User; cases: Case[] };
+    | { state: "signed-in"; user: User; cases: Case[]; all: Overview[] };
 
   let view = $state<View>({ state: "checking" });
   let notice = $state("");
+  let section = $state<Section>("yours");
   let selectedId = $state("");
+  let draft = $state({ reference: "", title: "" });
   let copied = $state(false);
   let sample = $state<string[]>([]);
   let idle: ReturnType<typeof setTimeout>;
 
+  const pick = <T extends Overview>(cases: T[]) =>
+    cases.find((item) => item.id === selectedId) ?? cases[0];
   const selected = $derived(
-    view.state === "signed-in"
-      ? (view.cases.find((item) => item.id === selectedId) ?? view.cases[0])
-      : undefined,
+    view.state === "signed-in" && section === "yours" ? pick(view.cases) : undefined,
   );
+  /** A case seen from outside, by an administrator. */
+  const outside = $derived(
+    view.state === "signed-in" && section === "all" ? pick(view.all) : undefined,
+  );
+  const shown = $derived(selected ?? outside);
   const latest = $derived(selected?.chain.at(-1));
-  const hashes = $derived(
-    selected ? (latest ? selected.chain.map((record) => record.hash) : [GENESIS]) : sample,
-  );
+  const hashes = $derived.by(() => {
+    if (latest) return selected?.chain.map((record) => record.hash) ?? [];
+    if (outside) return Array<string>(6).fill(GENESIS);
+    return selected || section === "opening" ? [GENESIS] : sample;
+  });
 
   const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
   const moment = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -47,16 +62,22 @@
     history.replaceState(null, "", "/");
   }
 
+  session.extended = () => {
+    clearTimeout(idle);
+    idle = setTimeout(refresh, IDLE_LIMIT);
+  };
+
   async function refresh() {
     try {
       const user = await read<User>("/api/me");
       const cases = user && (await read<Case[]>("/api/cases"));
-      if (cases) {
-        view = { state: "signed-in", user, cases };
-        clearTimeout(idle);
-        idle = setTimeout(refresh, IDLE_LIMIT);
+      const all = user?.administrator ? await read<Overview[]>("/api/administration/cases") : [];
+      if (cases && all) {
+        view = { state: "signed-in", user, cases, all };
+        if (!user.administrator) section = "yours";
         return;
       }
+      clearTimeout(idle);
       if (view.state === "signed-in") notice = "Your session ended. Sign in to continue.";
       view = { state: "signed-out" };
     } catch {
@@ -71,6 +92,23 @@
     if (matchMedia("(max-width: 900px)").matches) {
       document.querySelector(".field")?.scrollIntoView({ behavior: "smooth" });
     }
+  }
+
+  function go(to: Section) {
+    section = to;
+    copied = false;
+  }
+
+  async function changed() {
+    copied = false;
+    await refresh();
+  }
+
+  async function opened(id: string) {
+    await refresh();
+    selectedId = id;
+    draft = { reference: "", title: "" };
+    go("all");
   }
 
   async function copy(record: Record) {
@@ -112,20 +150,25 @@
 />
 
 {#snippet heading()}
-  {#if selected}
+  {#if shown}
     <div class="heading">
-      <h2>{selected.title}</h2>
+      <h2>{shown.title}</h2>
       <p>
-        <span>{selected.reference}</span>
-        <span>Opened <time datetime={selected.opened_at}>{day.format(new Date(selected.opened_at))}</time></span>
+        <span>{shown.reference}</span>
+        <span>Opened <time datetime={shown.opened_at}>{day.format(new Date(shown.opened_at))}</time></span>
       </p>
+    </div>
+  {:else if section === "opening"}
+    <div class="heading">
+      <h2>{draft.title || "Untitled case"}</h2>
+      <p>{draft.reference || "No reference yet"}</p>
     </div>
   {/if}
 {/snippet}
 
 {#snippet label(i: number)}
   {#each selected?.chain.slice(i, i + 1) as record}
-    <strong>{ACTIONS[record.action] ?? record.action}</strong>
+    <strong>{describe(record)}</strong>
     <span>{record.actor}</span>
     <time datetime={record.at}>{moment.format(new Date(record.at))}</time>
   {:else}
@@ -145,6 +188,10 @@
     </button>
   {:else if selected}
     <p>The chain starts with the first piece of evidence.</p>
+  {:else if outside}
+    <p>Administrators see who is on a case, not what is in it.</p>
+  {:else if section === "opening"}
+    <p>The chain starts when you open the case.</p>
   {:else}
     <p>Every record carries the fingerprint of the one before it.</p>
   {/if}
@@ -153,7 +200,18 @@
 {#if view.state === "signed-in"}
   <div class="screen">
     <Field {hashes} {heading} {caption} label={selected && label} />
-    <Cases user={view.user} cases={view.cases} {selected} {select} {signOut} />
+    <Cases
+      user={view.user}
+      {section}
+      cases={section === "all" ? view.all : view.cases}
+      selected={shown}
+      bind:draft
+      {go}
+      {select}
+      {changed}
+      {opened}
+      {signOut}
+    />
   </div>
 {:else}
   <SignIn state={view.state} {notice} retry={refresh} />

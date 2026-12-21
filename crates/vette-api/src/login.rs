@@ -11,14 +11,14 @@ use axum::{
     http::{HeaderValue, Method, StatusCode, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::{
-    cases,
+    administration, cases,
     oidc::{Attempt, Identity, Logout, Provider, random_token},
 };
 
@@ -41,7 +41,13 @@ pub fn routes(app: &App) -> Router<App> {
         .route("/api/callback", get(callback))
         .route("/api/logout", post(logout))
         .route("/api/me", get(me))
-        .route("/api/cases", get(cases::list))
+        .route("/api/cases", get(cases::list).post(administration::open))
+        .route(
+            "/api/cases/{id}/members/{subject}",
+            put(administration::set_member).delete(administration::remove_member),
+        )
+        .route("/api/people", get(administration::people))
+        .route("/api/administration/cases", get(administration::overview))
         .layer(middleware::from_fn_with_state(app.clone(), protect))
 }
 
@@ -158,6 +164,20 @@ async fn finish(app: &App, token: Option<String>, answer: Answer) -> Result<(Str
     .bind(&identity.id_token)
     .execute(&app.pool)
     .await?;
+
+    // Whoever has signed in can be put on a case.
+    let mut transaction = begin_as(&identity.subject, &app.pool).await?;
+    sqlx::query(
+        "insert into people (subject, username, name) values ($1, $2, $3)
+         on conflict (subject) do update
+         set username = excluded.username, name = excluded.name, last_seen_at = now()",
+    )
+    .bind(&identity.subject)
+    .bind(&identity.username)
+    .bind(&identity.name)
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
     Ok((session, identity))
 }
 
@@ -182,8 +202,28 @@ async fn logout(
     Ok((jar, Json(next)))
 }
 
-async fn me(session: Session) -> Json<Session> {
-    Json(session)
+#[derive(Serialize)]
+struct Me {
+    #[serde(flatten)]
+    session: Session,
+    administrator: bool,
+}
+
+async fn me(session: Session, State(app): State<App>) -> Result<Json<Me>, StatusCode> {
+    let mut transaction = session.begin(&app.pool).await.map_err(unavailable)?;
+    let administrator =
+        administration::is_administrator(&mut transaction).await.map_err(unavailable)?;
+    Ok(Json(Me { session, administrator }))
+}
+
+/// Row-level security treats everything in this transaction as asked by `subject`.
+async fn begin_as(subject: &str, pool: &PgPool) -> sqlx::Result<Transaction<'static, Postgres>> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query("select set_config('vette.subject', $1, true)")
+        .bind(subject)
+        .execute(&mut *transaction)
+        .await?;
+    Ok(transaction)
 }
 
 /// Proof that a request comes from someone signed in. Handlers that take it
@@ -198,12 +238,7 @@ impl Session {
     /// The only way to read case data: row-level security shows this person's
     /// cases inside the transaction, and nothing outside it.
     pub async fn begin(&self, pool: &PgPool) -> sqlx::Result<Transaction<'static, Postgres>> {
-        let mut transaction = pool.begin().await?;
-        sqlx::query("select set_config('vette.subject', $1, true)")
-            .bind(&self.subject)
-            .execute(&mut *transaction)
-            .await?;
-        Ok(transaction)
+        begin_as(&self.subject, pool).await
     }
 }
 

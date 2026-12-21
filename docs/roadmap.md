@@ -30,7 +30,7 @@ This assumes computers before phones.
 
 ### 1. Case administration
 
-Being built: [case-administration.md](case-administration.md).
+Done: [case-administration.md](case-administration.md).
 
 ### 2. Evidence through the browser
 

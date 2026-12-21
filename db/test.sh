@@ -37,7 +37,7 @@ export VETTE_DB_PORT=$port VETTE_DB_NAME=postgres VETTE_DB_PASSWORD_FILE=$work/p
 "$target/vette-api" migrate # must be repeatable
 
 echo 'sample "evidence" \ bytes' > "$work/sample"
-"$target/vette" init "$work/case" --reference T-1 --title 'Ünïcode "quoted" \ title' --actor alice >/dev/null
+"$target/vette" init "$work/case" --reference T-1 --title 'Ünïcode "quoted" \ title' --actor ada >/dev/null
 "$target/vette" ingest "$work/case" "$work/sample" --actor alice >/dev/null
 "$target/vette" ingest "$work/case" "$work/sample" --actor alice >/dev/null
 

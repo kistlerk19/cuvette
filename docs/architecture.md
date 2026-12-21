@@ -30,7 +30,9 @@ examiner -> web -> API -> Postgres        metadata, custody events, access rules
 - Analyzers are treated as compromised by default, because evidence can contain
   exploits for the parser. They get one read-only object and return JSON.
 - The API works as the `vette_app` database role, which cannot edit custody
-  events, create cases or change who belongs to one.
+  events, or write to cases and memberships directly. It appends a custody record,
+  and the database makes the change that the record describes. See
+  [case-administration.md](case-administration.md).
 
 ## Login
 
@@ -53,7 +55,9 @@ assurance level. Signing out also ends the session at the identity provider.
 Each event stores `hash = SHA-256("vette.custody.v1\n" || previous hash || body)`.
 The rule is implemented in `crates/vette-core/src/ledger.rs` and enforced again by
 a constraint in `db/migrations/0001_init.sql`. `db/test.sh` checks that they agree.
-Changing the format needs a new version string, never an edit to `v1`.
+Changing the format needs a new version string, never an edit to `v1`. A new kind of
+action is not a format change, but copies of `vette` older than the action refuse a
+ledger that contains it.
 
 ## FIPS
 

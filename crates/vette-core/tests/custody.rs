@@ -3,7 +3,7 @@
 use std::{fs, path::Path};
 
 use tempfile::TempDir;
-use vette_core::{Action, Case, Error, Problem};
+use vette_core::{Action, Case, Error, Problem, Record, Role};
 
 const ACTOR: &str = "examiner-1";
 
@@ -136,4 +136,44 @@ fn refuses_directories_blank_actors_and_occupied_case_paths() {
     assert!(matches!(case.ingest(&source, None, "  "), Err(Error::EmptyActor)));
     let occupied = Case::create(&dir.path().join("case"), "x", "x", ACTOR);
     assert!(matches!(occupied, Err(Error::CaseExists(_))));
+}
+
+/// tests/v1-ledger.jsonl was accepted by the verifier that knew only the first three
+/// actions. It must verify forever: ledgers like it are evidence in closed cases.
+#[test]
+fn a_ledger_from_before_member_records_still_verifies() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("ledger.jsonl"), include_str!("v1-ledger.jsonl")).unwrap();
+    let history = Case::open(dir.path()).unwrap().history().unwrap();
+    assert_eq!(history.len(), 3);
+    assert!(matches!(history[1].action, Action::EvidenceIngested { .. }));
+}
+
+#[test]
+fn records_built_for_the_database_form_a_valid_ledger() {
+    let dir = TempDir::new().unwrap();
+    let id = "0197f000-0000-7000-8000-000000000001".parse().unwrap();
+    let actions = [
+        Action::CaseOpened { reference: "S-1".into(), title: "Sample".into() },
+        Action::MemberAdded { subject: "u-1".into(), name: "Lee".into(), role: Role::Lead },
+        Action::MemberRemoved { subject: "u-1".into() },
+    ];
+    let mut ledger = String::new();
+    let mut head = None;
+    for action in actions.clone() {
+        let record = Record::new(head.as_ref(), id, ACTOR, action).unwrap();
+        let (prev, hash, body) = (&record.prev_hash, &record.head.hash, &record.body);
+        ledger += &format!("{{\"prev_hash\":\"{prev}\",\"hash\":\"{hash}\",\"body\":{body}}}\n");
+        head = Some(record.head);
+    }
+    // The database reads these exact names.
+    assert!(
+        ledger.contains(r#"{"type":"member_added","subject":"u-1","name":"Lee","role":"lead"}"#)
+    );
+    assert!(ledger.contains(r#"{"type":"member_removed","subject":"u-1"}"#));
+
+    fs::write(dir.path().join("ledger.jsonl"), ledger).unwrap();
+    let history = Case::open(dir.path()).unwrap().history().unwrap();
+    assert_eq!(history.into_iter().map(|event| event.action).collect::<Vec<_>>(), actions);
+    assert!(matches!(Record::new(None, id, " ", actions[2].clone()), Err(Error::EmptyActor)));
 }

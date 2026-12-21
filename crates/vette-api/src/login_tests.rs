@@ -38,7 +38,7 @@ use crate::{
     router,
 };
 
-const ORIGIN: &str = "https://vette.test";
+pub const ORIGIN: &str = "https://vette.test";
 const SECRET: &str = "s3cret:+/% é";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -56,8 +56,10 @@ enum Lie {
     Unsigned,
 }
 
-struct Idp {
+pub struct Idp {
     issuer: String,
+    /// Who is sitting at the keyboard.
+    person: Mutex<&'static str>,
     key: Vec<u8>,
     other_key: Vec<u8>,
     public: Vec<u8>,
@@ -71,12 +73,13 @@ fn new_key() -> Vec<u8> {
 }
 
 impl Idp {
-    async fn start() -> Arc<Self> {
+    pub async fn start() -> Arc<Self> {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let key = new_key();
         let pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &key).unwrap();
         let idp = Arc::new(Self {
             issuer: format!("http://{}", listener.local_addr().unwrap()),
+            person: Mutex::new("alice"),
             public: pair.public_key().as_ref().to_vec(),
             key,
             other_key: new_key(),
@@ -146,10 +149,11 @@ impl Idp {
     }
 
     fn id_token(&self, nonce: &str) -> String {
+        let person = *self.person.lock().unwrap();
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
         let mut claims = json!({
-            "iss": self.issuer, "aud": "vette", "azp": "vette", "sub": "alice",
-            "name": "Alice Example", "nonce": nonce, "iat": now, "exp": now + 300,
+            "iss": self.issuer, "aud": "vette", "azp": "vette", "sub": person,
+            "name": format!("{person} example"), "preferred_username": person, "nonce": nonce, "iat": now, "exp": now + 300,
         });
         let mut header = Header::new(Algorithm::ES256);
         header.kid = Some("k1".into());
@@ -182,13 +186,13 @@ impl Idp {
     }
 }
 
-struct Browser {
+pub struct Browser {
     app: App,
-    cookies: HashMap<String, String>,
+    pub cookies: HashMap<String, String>,
 }
 
 impl Browser {
-    fn new(idp: &Idp) -> Self {
+    pub fn new(idp: &Idp) -> Self {
         let pool = app_pool(options());
         let oidc = Provider::new(idp.issuer.clone(), "vette".into(), SECRET.into(), ORIGIN.into())
             .unwrap();
@@ -196,14 +200,43 @@ impl Browser {
         Self { app, cookies: HashMap::new() }
     }
 
+    /// A browser in which `person` has signed in.
+    pub async fn of(person: &'static str, idp: &Idp) -> Self {
+        *idp.person.lock().unwrap() = person;
+        let mut browser = Self::new(idp);
+        assert_eq!(browser.sign_in(idp).await, "/");
+        browser
+    }
+
     async fn send(&mut self, method: &str, path: &str, origin: Option<&str>) -> Response {
+        self.request(method, path, origin, Body::empty()).await
+    }
+
+    /// A change made by Vette's own page.
+    pub async fn change(&mut self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        let response = self.request(method, path, Some(ORIGIN), body.to_string().into()).await;
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), 65536).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    async fn request(
+        &mut self,
+        method: &str,
+        path: &str,
+        origin: Option<&str>,
+        body: Body,
+    ) -> Response {
         let cookies: Vec<_> = self.cookies.iter().map(|(k, v)| format!("{k}={v}")).collect();
-        let mut request =
-            Request::builder().method(method).uri(path).header(header::COOKIE, cookies.join("; "));
+        let mut request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, cookies.join("; "));
         if let Some(origin) = origin {
             request = request.header(header::ORIGIN, origin);
         }
-        let request = request.body(Body::empty()).unwrap();
+        let request = request.body(body).unwrap();
         let response = router(self.app.clone()).oneshot(request).await.unwrap();
         for cookie in response.headers().get_all(header::SET_COOKIE) {
             let cookie = cookie.to_str().unwrap();
@@ -219,7 +252,7 @@ impl Browser {
         response
     }
 
-    async fn get(&mut self, path: &str) -> Response {
+    pub async fn get(&mut self, path: &str) -> Response {
         self.send("GET", path, None).await
     }
 
@@ -241,7 +274,7 @@ fn options() -> sqlx::postgres::PgConnectOptions {
 }
 
 /// Not limited to the application's role, for arranging and inspecting state.
-async fn owner() -> PgPool {
+pub async fn owner() -> PgPool {
     PgPool::connect_with(options()).await.unwrap()
 }
 
@@ -250,7 +283,7 @@ fn location(response: &Response) -> &str {
     response.headers()[header::LOCATION].to_str().unwrap()
 }
 
-async fn body(response: Response) -> Value {
+pub async fn body(response: Response) -> Value {
     serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap()
 }
 
@@ -265,7 +298,10 @@ async fn signs_in_and_out() {
 
     let me = browser.get("/api/me").await;
     assert_eq!(me.headers()[header::CACHE_CONTROL], "no-store");
-    assert_eq!(body(me).await, json!({ "subject": "alice", "name": "Alice Example" }));
+    assert_eq!(
+        body(me).await,
+        json!({ "subject": "alice", "name": "alice example", "administrator": false })
+    );
 
     let stolen = browser.cookies.clone();
     let response = browser.send("POST", "/api/logout", Some(ORIGIN)).await;

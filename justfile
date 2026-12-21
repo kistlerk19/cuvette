@@ -51,6 +51,10 @@ dev-up: dev-secrets
 api:
     cargo run -p vette-api -- serve
 
+# Appoint, remove or list the people who open cases
+administrator *args:
+    cargo run --quiet -p vette-api -- administrator {{ args }}
+
 web:
     cd web && pnpm install --frozen-lockfile && pnpm dev
 

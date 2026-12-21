@@ -56,6 +56,7 @@ pub struct Attempt {
 
 pub struct Identity {
     pub subject: String,
+    pub username: String,
     pub name: String,
     pub id_token: String,
 }
@@ -204,8 +205,10 @@ impl Provider {
             claims.azp.is_none_or(|azp| azp == self.client_id),
             "token was issued to a different application"
         );
-        let name = claims.name.or(claims.preferred_username).unwrap_or_else(|| claims.sub.clone());
-        Ok(Identity { subject: claims.sub, name, id_token: token.to_owned() })
+        let given = |claim: Option<String>| claim.filter(|text| !text.trim().is_empty());
+        let username = given(claims.preferred_username).unwrap_or_else(|| claims.sub.clone());
+        let name = given(claims.name).unwrap_or_else(|| username.clone());
+        Ok(Identity { subject: claims.sub, username, name, id_token: token.to_owned() })
     }
 
     /// Ends the provider's own session as well. Without the token the provider asks

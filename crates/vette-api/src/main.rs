@@ -1,3 +1,7 @@
+mod administration;
+#[cfg(test)]
+mod administration_tests;
+mod administrators;
 mod cases;
 mod login;
 #[cfg(test)]
@@ -47,6 +51,11 @@ struct Args {
 enum Command {
     /// Apply database migrations
     Migrate,
+    /// Appoint the people who open cases. Needs the database password, not a login
+    Administrator {
+        #[command(subcommand)]
+        change: administrators::Change,
+    },
     /// Run the HTTP API
     Serve {
         #[arg(long, env = "VETTE_LISTEN", default_value = "127.0.0.1:8080")]
@@ -79,6 +88,10 @@ async fn main() -> Result<()> {
         Command::Migrate => {
             let pool = PgPool::connect_with(options).await.context("connecting to Postgres")?;
             sqlx::migrate!("../../db/migrations").run(&pool).await?;
+        }
+        Command::Administrator { change } => {
+            let pool = PgPool::connect_with(options).await.context("connecting to Postgres")?;
+            administrators::run(change, &pool).await?;
         }
         Command::Serve { listen, login } => {
             ensure!(

@@ -150,11 +150,11 @@
   {/if}
 {/snippet}
 
-<div class={["screen", view.state === "signed-in" && "working"]}>
-  <Field {hashes} {heading} {caption} label={selected && label} />
-  {#if view.state === "signed-in"}
+{#if view.state === "signed-in"}
+  <div class="screen">
+    <Field {hashes} {heading} {caption} label={selected && label} />
     <Cases user={view.user} cases={view.cases} {selected} {select} {signOut} />
-  {:else}
-    <SignIn state={view.state} {notice} retry={refresh} />
-  {/if}
-</div>
+  </div>
+{:else}
+  <SignIn state={view.state} {notice} retry={refresh} />
+{/if}

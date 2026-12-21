@@ -1,4 +1,4 @@
-/* deploy/keycloak/themes/vette repeats the colours, field and form styles so that the
+/* deploy/keycloak/themes/vette repeats the colours, sign-in and form styles so that the
    identity provider's pages look like part of Vette. Change both together. */
 :root {
   /* White only for now. Every colour below already has a dark value: `light dark`
@@ -15,6 +15,12 @@
   --button-hover: light-dark(#182aa3, #5268f2);
   --on-action: #ffffff;
   --alert: light-dark(#b3261e, #ffb4a8);
+  /* One lamp on a dark bench, and powder that glows under it. */
+  --lamp: radial-gradient(circle at 70% 46%, #3450ee 0%, #2036c9 26%, #14207f 62%, #0b1149 100%);
+  --amber: #ffb43a;
+  --mint: #62e6b4;
+  --rose: #ff93b5;
+  --ice: #a5d4ff;
   --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
   font: 1rem/1.55 "Public Sans Variable", system-ui, sans-serif;
   color: var(--ink);
@@ -55,6 +61,132 @@ button,
   outline: 2px solid var(--action);
   outline-offset: 3px;
 }
+
+/* Signing in */
+
+.gate {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 8rem clamp(1.5rem, 9vw, 10rem);
+  overflow: hidden;
+  color: #fff;
+  background: var(--lamp);
+}
+
+.card {
+  z-index: 1;
+  width: 100%;
+  max-width: 29rem;
+  padding: 2.75rem;
+  color: var(--ink);
+  background: var(--page);
+  border-radius: 1.75rem;
+  box-shadow: 0 2.5rem 5rem -1.5rem rgb(5 8 40 / 0.65);
+}
+
+.wordmark {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.wordmark svg {
+  flex: none;
+  width: 2.75rem;
+  height: auto;
+  color: var(--action);
+}
+
+.story {
+  position: absolute;
+  bottom: 2.5rem;
+  left: clamp(1.5rem, 9vw, 10rem);
+  max-width: 29rem;
+  /* Both messages fit, so nothing moves when one replaces the other. */
+  min-height: 4.65em;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.story strong {
+  display: block;
+  font-weight: 600;
+  color: #fff;
+}
+
+.print {
+  position: absolute;
+  inset: 0 clamp(0rem, 5vw, 8rem) 0 auto;
+  width: auto;
+  /* As tall as the screen allows, but never so wide that it reaches the card. */
+  height: min(94dvh, (86vw - 31rem) / 0.85);
+  margin: auto 0;
+}
+
+.print path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ridges {
+  stroke-width: 21;
+  animation: develop 1400ms var(--settle) backwards;
+}
+
+.ridge {
+  transition:
+    stroke 260ms,
+    stroke-dasharray 600ms var(--settle);
+}
+
+.holder-0 {
+  stroke: var(--amber);
+}
+
+.holder-1 {
+  stroke: var(--mint);
+}
+
+.holder-2 {
+  stroke: var(--rose);
+}
+
+.holder-3 {
+  stroke: var(--ice);
+}
+
+.broken {
+  stroke: rgb(255 255 255 / 0.26);
+}
+
+.evidence {
+  stroke: #fff;
+}
+
+/* Wide enough that there is no gap between ridges to fall through. */
+.touch path {
+  stroke: transparent;
+  stroke-width: 40;
+  pointer-events: stroke;
+}
+
+/* From the core outwards, the order in which the records were made. */
+@keyframes develop {
+  from {
+    clip-path: circle(0 at 46% 40%);
+  }
+
+  to {
+    clip-path: circle(75% at 46% 40%);
+  }
+}
+
+/* The cases */
 
 .screen {
   display: grid;
@@ -232,14 +364,14 @@ button,
 
 /* The page beside it: one column, centred, so the margins stay even at any size. */
 
-main {
+.work {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 2.75rem clamp(1.5rem, 5vw, 5rem);
 }
 
-main > * {
+.work > * {
   width: 100%;
   max-width: 32rem;
 }
@@ -266,26 +398,13 @@ h1 {
   letter-spacing: -0.045em;
 }
 
-.form {
-  padding: 3rem 0;
-  margin: auto 0;
-}
-
-.wordmark {
-  margin-left: -0.04em;
-  font-size: clamp(5.5rem, 10vw, 10rem);
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.065em;
-}
-
 .lead {
-  margin: 1.75rem 0 2.75rem;
-  font-size: clamp(1.25rem, 1.5vw, 1.625rem);
+  margin: 1.5rem 0 2rem;
+  font-size: 1.25rem;
   line-height: 1.4;
   letter-spacing: -0.012em;
   color: var(--muted);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .notice {
@@ -301,14 +420,14 @@ h1 {
 .primary {
   display: block;
   width: 100%;
-  padding: 1.375rem 4.5rem 1.375rem 1.75rem;
-  font-size: 1.1875rem;
+  padding: 1.125rem 4rem 1.125rem 1.5rem;
+  font-size: 1.125rem;
   line-height: 1.5rem;
   color: var(--on-action);
   text-align: left;
   text-decoration: none;
-  background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10h23M17 2l8 8-8 8'/%3E%3C/svg%3E") right 1.75rem center / 1.625rem no-repeat;
-  border-radius: 1rem;
+  background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10h23M17 2l8 8-8 8'/%3E%3C/svg%3E") right 1.5rem center / 1.5rem no-repeat;
+  border-radius: 0.875rem;
   transition:
     background-color 160ms,
     background-position 240ms var(--settle);
@@ -316,7 +435,7 @@ h1 {
 
 .primary:hover {
   background-color: var(--button-hover);
-  background-position-x: right 1.375rem;
+  background-position-x: right 1.125rem;
 }
 
 .primary:disabled {
@@ -326,6 +445,7 @@ h1 {
 }
 
 .help {
+  margin-top: 1.5rem;
   font-size: 0.9375rem;
   color: var(--muted);
 }
@@ -446,14 +566,41 @@ h1 {
 }
 
 @media (max-width: 900px) {
+  /* The print first, with the card laid over its lower edge. */
+  .gate {
+    align-items: end;
+    justify-items: center;
+    padding: 40dvh 1.25rem 1.5rem;
+  }
+
+  .print {
+    inset: 1.25rem 1.25rem auto;
+    width: calc(100% - 2.5rem);
+    height: 56dvh;
+    margin: 0;
+  }
+
+  .card {
+    padding: 1.75rem;
+  }
+
+  .story {
+    position: static;
+    z-index: 1;
+    width: 100%;
+    margin-top: 1.25rem;
+  }
+
+  /* Cases first, then the chosen case's chain. */
   .screen {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 34dvh 1fr;
+    grid-template-rows: auto auto;
   }
 
   .field {
     --gap: 0.75rem;
     position: static;
+    order: 1;
     height: auto;
   }
 
@@ -475,20 +622,8 @@ h1 {
     font-size: 0.9375rem;
   }
 
-  main {
+  .work {
     padding: 1.25rem 1.25rem 2rem;
-  }
-
-  .gate .brand {
-    display: none;
-  }
-
-  .form {
-    padding: 1.5rem 0 2.5rem;
-  }
-
-  .lead {
-    margin: 1.25rem 0 2rem;
   }
 
   .work h1 {
@@ -497,15 +632,6 @@ h1 {
 
   .limit {
     padding-top: 1.5rem;
-  }
-
-  /* Cases first, then the chosen case's chain. */
-  .working {
-    grid-template-rows: auto auto;
-  }
-
-  .working .field {
-    order: 1;
   }
 
   .heading {

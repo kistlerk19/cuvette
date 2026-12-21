@@ -1,5 +1,5 @@
-<!-- The cobalt field. It stays in place through sign-in and work, so one chain turns
-     into the next instead of the screen changing. -->
+<!-- The cobalt field. It stays in place while cases change, so one chain turns into the
+     next instead of the screen changing. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { bars, HEIGHT, WIDTH } from "./chain";

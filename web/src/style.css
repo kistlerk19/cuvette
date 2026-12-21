@@ -1,0 +1,11 @@
+/* System fonts only: deployments may have no internet access. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 60rem;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+}

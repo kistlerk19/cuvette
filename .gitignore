@@ -1,0 +1,17 @@
+/target/
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/deploy/secrets/
+/cases/
+
+# Evidence must never be committed
+*.E01
+*.aff4
+*.dd
+*.raw
+*.img
+*.mem

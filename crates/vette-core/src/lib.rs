@@ -7,7 +7,7 @@ mod ledger;
 
 pub use case::{Case, Evidence, Problem, VerifyReport};
 pub use hash::{Digests, hash_reader, normalize_sha256};
-pub use ledger::{Action, Event, Head};
+pub use ledger::{Action, Event, Head, Record, Role};
 
 use std::{io, path::PathBuf};
 

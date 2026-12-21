@@ -1,4 +1,8 @@
 # Local development only. Not a deployment template.
+
+# Without a name Compose uses the folder's, "deploy", which other projects share.
+name: vette
+
 services:
   postgres:
     image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
@@ -7,12 +11,34 @@ services:
       POSTGRES_DB: vette
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     secrets: [postgres_password]
-    ports: ["127.0.0.1:5432:5432"]
+    # Not 5432, which a Postgres installed on the machine usually holds.
+    ports: ["127.0.0.1:5433:5432"]
     volumes: ["postgres-data:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vette"]
       interval: 2s
       retries: 30
+
+  # Stands in for the agency's identity provider. Keeps nothing between restarts.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        export VETTE_OIDC_CLIENT_SECRET="$$(< /run/secrets/oidc_client_secret)"
+        export VETTE_DEV_USER_PASSWORD="$$(< /run/secrets/dev_user_password)"
+        exec /opt/keycloak/bin/kc.sh start-dev --http-port=8081 --import-realm
+    secrets: [oidc_client_secret, dev_user_password]
+    ports: ["127.0.0.1:8081:8081"]
+    volumes:
+      - ./keycloak/vette-realm.json:/opt/keycloak/data/import/vette-realm.json:ro
+      - ./keycloak/themes/vette:/opt/keycloak/themes/vette:ro
+    # The image has no curl. The port opens only after the realm is imported.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 2s
+      retries: 60
 
 volumes:
   postgres-data:
@@ -20,3 +46,7 @@ volumes:
 secrets:
   postgres_password:
     file: ./secrets/postgres_password
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
+  dev_user_password:
+    file: ./secrets/dev_user_password

@@ -4,8 +4,9 @@ Digital forensics platform for evidence intake, chain of custody and analysis,
 built for agencies that may run it without internet access.
 
 **Status: scaffold.** Intake, custody and verification work from the command
-line. The API has no authentication and serves no case data. Do not use it on
-real evidence yet; see the gaps in [docs/threat-model.md](docs/threat-model.md).
+line. In the browser, people sign in through their agency's identity provider,
+open cases and decide who is on them. Do not use it on real evidence yet; see the gaps in
+[docs/threat-model.md](docs/threat-model.md).
 
 ## Try it
 
@@ -22,15 +23,34 @@ this machine cannot reach. It is what proves later that history was not rewritte
 
 ## Develop
 
-Needs Rust 1.94+, uv, pnpm, just, Postgres 18 binaries, and Docker for `dev-db`
+Needs Rust 1.94+, uv, pnpm, just, Postgres 18 binaries, and Docker for `dev-up`
 and `analyze`.
 
 ```sh
 just check    # all tests, linters and builds
-just dev-db   # Postgres in Docker, with migrations applied
-just api      # http://127.0.0.1:8080/readyz
-just web      # http://127.0.0.1:5173
+just dev-up   # Postgres and Keycloak in Docker, with migrations applied
+just api
+just web      # http://localhost:5180
 ```
+
+Sign in as `examiner` or `administrator`. Both use the password in
+`deploy/secrets/dev_user_password`. Use Chrome or Firefox: Safari rejects the secure login
+cookies on plain `localhost`.
+
+### Appoint an administrator
+
+Administrators open cases and can change who is on any of them. They are appointed on the
+server with the database password, after they have signed in once:
+
+```sh
+just administrator add <username>
+just administrator remove <username>
+just administrator list
+```
+
+Nobody can add themselves to a case, so opening one takes two people: an administrator,
+and a lead who has also signed in once. Locally, sign in as each account, then run
+`just administrator add administrator`.
 
 ## Layout
 
@@ -38,9 +58,9 @@ just web      # http://127.0.0.1:5173
 |---|---|
 | `crates/vette-core` | Hashing, evidence store, custody ledger. No network or database |
 | `crates/vette-cli` | The `vette` command |
-| `crates/vette-api` | HTTP API and database migrations |
+| `crates/vette-api` | HTTP API, login and database migrations |
 | `db` | Schema, access policies and their tests |
 | `analyzers` | Sandboxed Python parsers and their contract |
-| `web` | React interface |
-| `deploy` | Local development services |
-| `docs` | [Architecture and stack](docs/architecture.md), [threat model](docs/threat-model.md) |
+| `web` | Svelte interface |
+| `deploy` | Local development services, and the Keycloak theme that matches the interface |
+| `docs` | [Architecture and stack](docs/architecture.md), [case administration](docs/case-administration.md), [roadmap](docs/roadmap.md), [threat model](docs/threat-model.md) |

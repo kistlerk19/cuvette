@@ -1,6 +1,13 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-export VETTE_DB_PASSWORD_FILE := justfile_directory() / "deploy/secrets/postgres_password"
+secrets := justfile_directory() / "deploy/secrets"
+
+# Match deploy/compose.yml and deploy/keycloak/vette-realm.json
+export VETTE_DB_PORT := "5433"
+export VETTE_DB_PASSWORD_FILE := secrets / "postgres_password"
+export VETTE_PUBLIC_URL := "http://localhost:5180"
+export VETTE_OIDC_ISSUER := "http://localhost:8081/realms/vette"
+export VETTE_OIDC_CLIENT_SECRET_FILE := secrets / "oidc_client_secret"
 
 default:
     @just --list
@@ -17,6 +24,7 @@ check-rust:
 # Slow the first time; needs CMake and Go. Run after any dependency change
 check-fips:
     CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/fips" cargo test --workspace --locked --quiet --features vette-core/fips
+    CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/fips" db/test.sh --features vette-core/fips
 
 # Uses a throwaway cluster; needs local Postgres binaries, not a running server
 check-db:
@@ -28,18 +36,24 @@ check-analyzers:
 check-web:
     cd web && pnpm install --frozen-lockfile && pnpm build
 
-# Create the local database password if there is none
+# Create any missing local passwords
 dev-secrets:
-    mkdir -p -m 700 deploy/secrets
-    test -s "$VETTE_DB_PASSWORD_FILE" || (umask 077 && openssl rand -hex 24 > "$VETTE_DB_PASSWORD_FILE")
+    mkdir -p -m 700 '{{ secrets }}'
+    for name in postgres_password oidc_client_secret dev_user_password; do \
+        test -s "{{ secrets }}/$name" || (umask 077 && openssl rand -hex 24 > "{{ secrets }}/$name"); \
+    done
 
-# Start Postgres and apply migrations
-dev-db: dev-secrets
+# Start Postgres and Keycloak, and apply migrations
+dev-up: dev-secrets
     docker compose -f deploy/compose.yml up -d --wait
     cargo run --quiet -p vette-api -- migrate
 
 api:
     cargo run -p vette-api -- serve
+
+# Appoint, remove or list the people who open cases
+administrator *args:
+    cargo run --quiet -p vette-api -- administrator {{ args }}
 
 web:
     cd web && pnpm install --frozen-lockfile && pnpm dev

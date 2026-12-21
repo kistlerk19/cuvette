@@ -1,10 +1,13 @@
-import react from "@vitejs/plugin-react";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [svelte()],
   server: {
-    host: "127.0.0.1",
-    proxy: { "/readyz": "http://127.0.0.1:8080" },
+    // localhost, not 127.0.0.1: the login cookies are tied to the host name.
+    host: "localhost",
+    port: 5180,
+    strictPort: true,
+    proxy: { "/api": "http://127.0.0.1:8080" },
   },
 });

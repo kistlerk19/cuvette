@@ -5,18 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "check": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "build": "pnpm check && vite build"
   },
   "devDependencies": {
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.1.2",
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.62.0",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
     "vite": "^8.4.4"
   }
 }

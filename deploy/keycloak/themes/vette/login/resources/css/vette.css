@@ -1,0 +1,372 @@
+/* Repeats the colours, sign-in and form styles of web/src/style.css. Change both together. */
+@font-face {
+  font-family: "Public Sans Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/public-sans.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --page: light-dark(#ffffff, #0f111a);
+  --ink: light-dark(#12141d, #eceef6);
+  --muted: light-dark(#565b6c, #a2a8bb);
+  --quiet: light-dark(#eef0f5, #1d2130);
+  --rule: light-dark(#c9cede, #3a4055);
+  --action: light-dark(#2036c9, #a9b5ff);
+  --button: light-dark(#2036c9, #3d55ea);
+  --button-hover: light-dark(#182aa3, #5268f2);
+  --on-action: #ffffff;
+  --alert: light-dark(#b3261e, #ffb4a8);
+  --lamp: radial-gradient(circle at 70% 46%, #3450ee 0%, #2036c9 26%, #14207f 62%, #0b1149 100%);
+  --amber: #ffb43a;
+  --mint: #62e6b4;
+  --rose: #ff93b5;
+  --ice: #a5d4ff;
+  font: 1rem/1.55 "Public Sans Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body,
+h1,
+p {
+  padding: 0;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+body {
+  position: relative;
+  /* Keeps the print, which sits behind the card, in front of this ground. */
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 8rem clamp(1.5rem, 9vw, 10rem);
+  background: var(--lamp);
+}
+
+.page {
+  width: 100%;
+  max-width: 29rem;
+  padding: 2.75rem;
+  background: var(--page);
+  border-radius: 1.75rem;
+  box-shadow: 0 2.5rem 5rem -1.5rem rgb(5 8 40 / 0.65);
+}
+
+.print {
+  position: absolute;
+  inset: 0 clamp(0rem, 5vw, 8rem) 0 auto;
+  z-index: -1;
+  width: auto;
+  /* As tall as the screen allows, but never so wide that it reaches the card. */
+  height: min(94dvh, (86vw - 31rem) / 0.85);
+  margin: auto 0;
+}
+
+.print path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ridges {
+  stroke-width: 21;
+  animation: develop 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* Once is enough: not again after a mistyped password. */
+body:has([aria-invalid="true"]) .ridges {
+  animation: none;
+}
+
+@keyframes develop {
+  from {
+    clip-path: circle(0 at 46% 40%);
+  }
+
+  to {
+    clip-path: circle(75% at 46% 40%);
+  }
+}
+
+.ridge {
+  transition:
+    stroke 260ms,
+    stroke-dasharray 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Wide enough that there is no gap between ridges to fall through. */
+.print .touch {
+  stroke: transparent;
+  stroke-width: 40;
+  pointer-events: stroke;
+}
+
+/* The record being touched, and every record after it. */
+.record:hover .ridge,
+.record:hover ~ .record .ridge {
+  stroke: rgb(255 255 255 / 0.26);
+  stroke-dasharray: var(--altered);
+}
+
+.holder-0 {
+  stroke: var(--amber);
+}
+
+.holder-1 {
+  stroke: var(--mint);
+}
+
+.holder-2 {
+  stroke: var(--rose);
+}
+
+.holder-3 {
+  stroke: var(--ice);
+}
+
+.evidence {
+  stroke: #fff;
+}
+
+.story {
+  position: absolute;
+  bottom: 2.5rem;
+  left: clamp(1.5rem, 9vw, 10rem);
+  max-width: 29rem;
+  min-height: 4.65em;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.story strong {
+  display: block;
+  font-weight: 600;
+  color: #fff;
+}
+
+body:not(:has(.record:hover)) .tampered,
+body:has(.record:hover) .intact {
+  display: none;
+}
+
+/* The card */
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand::before {
+  width: 1.75rem;
+  height: 1.75rem;
+  content: "";
+  background: var(--action);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 11v11M7 21v-9.5a5 5 0 0 1 10 0V15M17 19.5V21M2 18v-6.5a10 10 0 0 1 15-8.66M20.6 6.4A10 10 0 0 1 22 11.5V18' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+h1 {
+  margin: 2rem 0 1.5rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+#kc-content p,
+#kc-username {
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+}
+
+.form a {
+  color: var(--action);
+  text-underline-offset: 0.2em;
+}
+
+.notice {
+  margin-bottom: 1.75rem;
+  font-weight: 500;
+}
+
+.alert-error,
+.error {
+  color: var(--alert);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 500;
+}
+
+input:is([type="text"], [type="password"], [type="email"], [type="tel"], [type="number"]) {
+  display: block;
+  width: 100%;
+  height: 3.375rem;
+  padding: 0 1rem;
+  margin-bottom: 1.25rem;
+  font: 500 1.125rem/1 "Public Sans Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+  outline: 0;
+  transition: box-shadow 160ms;
+}
+
+input[type]:not([type="submit"]):hover {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+input[type]:not([type="submit"]):focus {
+  box-shadow: inset 0 0 0 2.5px var(--action);
+}
+
+input[type][aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--alert);
+}
+
+/* Browsers paint their own ground behind saved passwords. */
+input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 9999s;
+}
+
+.error {
+  display: block;
+  margin: -0.75rem 0 1.25rem;
+  font-weight: 500;
+}
+
+.password {
+  position: relative;
+}
+
+.password input[type] {
+  padding-right: 3.5rem;
+}
+
+.password button {
+  position: absolute;
+  inset: 0.3125rem 0.375rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.password button:hover {
+  color: var(--action);
+}
+
+.password i {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.show {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6Z'/%3E%3Ccircle cx='10' cy='10' r='2.6'/%3E%3C/svg%3E");
+}
+
+.hide {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6ZM3 17 17 3'/%3E%3C/svg%3E");
+}
+
+input[type="submit"],
+.form button:not(.password button) {
+  width: 100%;
+  padding: 1.125rem 4rem 1.125rem 1.5rem;
+  margin-top: 0.5rem;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--on-action);
+  text-align: left;
+  cursor: pointer;
+  background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10h23M17 2l8 8-8 8'/%3E%3C/svg%3E") right 1.5rem center / 1.5rem no-repeat;
+  border: 0;
+  border-radius: 0.875rem;
+  transition:
+    background-color 160ms,
+    background-position 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+input[type="submit"]:hover {
+  background-color: var(--button-hover);
+  background-position-x: right 1.125rem;
+}
+
+input[type="submit"]:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: var(--quiet);
+}
+
+.help {
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  /* The print first, with the card laid over its lower edge. */
+  body {
+    align-items: end;
+    justify-items: center;
+    padding: 40dvh 1.25rem 1.5rem;
+  }
+
+  .print {
+    inset: 1.25rem 1.25rem auto;
+    width: calc(100% - 2.5rem);
+    height: 56dvh;
+    margin: 0;
+  }
+
+  .page {
+    padding: 1.75rem;
+  }
+
+  .story {
+    position: static;
+    margin-top: 1.25rem;
+    color: var(--muted);
+  }
+
+  .story strong {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

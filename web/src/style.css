@@ -1,11 +1,918 @@
-/* System fonts only: deployments may have no internet access. */
+/* deploy/keycloak/themes/vette repeats the colours, sign-in and form styles so that the
+   identity provider's pages look like part of Vette. Change both together. */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  /* White only for now. Every colour below already has a dark value: `light dark`
+     here and in the Keycloak theme turns them on. */
+  color-scheme: light;
+  --page: light-dark(#ffffff, #0f111a);
+  --ink: light-dark(#12141d, #eceef6);
+  --muted: light-dark(#565b6c, #a2a8bb);
+  --quiet: light-dark(#eef0f5, #1d2130);
+  --rule: light-dark(#c9cede, #3a4055);
+  --field: light-dark(#2036c9, #1a2a9c);
+  --action: light-dark(#2036c9, #a9b5ff);
+  --button: light-dark(#2036c9, #3d55ea);
+  --button-hover: light-dark(#182aa3, #5268f2);
+  --on-action: #ffffff;
+  --alert: light-dark(#b3261e, #ffb4a8);
+  /* One lamp on a dark bench, and powder that glows under it. */
+  --lamp: radial-gradient(circle at 70% 46%, #3450ee 0%, #2036c9 26%, #14207f 62%, #0b1149 100%);
+  --amber: #ffb43a;
+  --mint: #62e6b4;
+  --rose: #ff93b5;
+  --ice: #a5d4ff;
+  --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
+  font: 1rem/1.55 "Public Sans Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
 }
 
-main {
-  max-width: 60rem;
-  margin: 3rem auto;
-  padding: 0 1.5rem;
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body,
+h1,
+h2,
+p,
+ol,
+ul {
+  padding: 0;
+  margin: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+.primary {
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25rem;
+  cursor: pointer;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+/* Signing in */
+
+.gate {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 8rem clamp(1.5rem, 9vw, 10rem);
+  overflow: hidden;
+  color: #fff;
+  background: var(--lamp);
+}
+
+.card {
+  z-index: 1;
+  width: 100%;
+  max-width: 29rem;
+  padding: 2.75rem;
+  color: var(--ink);
+  background: var(--page);
+  border-radius: 1.75rem;
+  box-shadow: 0 2.5rem 5rem -1.5rem rgb(5 8 40 / 0.65);
+}
+
+.wordmark {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.wordmark svg {
+  flex: none;
+  width: 2.75rem;
+  height: auto;
+  color: var(--action);
+}
+
+.story {
+  position: absolute;
+  bottom: 2.5rem;
+  left: clamp(1.5rem, 9vw, 10rem);
+  max-width: 29rem;
+  /* Both messages fit, so nothing moves when one replaces the other. */
+  min-height: 4.65em;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.story strong {
+  display: block;
+  font-weight: 600;
+  color: #fff;
+}
+
+.print {
+  position: absolute;
+  inset: 0 clamp(0rem, 5vw, 8rem) 0 auto;
+  width: auto;
+  /* As tall as the screen allows, but never so wide that it reaches the card. */
+  height: min(94dvh, (86vw - 31rem) / 0.85);
+  margin: auto 0;
+}
+
+.print path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ridges {
+  stroke-width: 21;
+  animation: develop 1400ms var(--settle) backwards;
+}
+
+.ridge {
+  transition:
+    stroke 260ms,
+    stroke-dasharray 600ms var(--settle);
+}
+
+.holder-0 {
+  stroke: var(--amber);
+}
+
+.holder-1 {
+  stroke: var(--mint);
+}
+
+.holder-2 {
+  stroke: var(--rose);
+}
+
+.holder-3 {
+  stroke: var(--ice);
+}
+
+.broken {
+  stroke: rgb(255 255 255 / 0.26);
+}
+
+.evidence {
+  stroke: #fff;
+}
+
+/* Wide enough that there is no gap between ridges to fall through. */
+.touch path {
+  stroke: transparent;
+  stroke-width: 40;
+  pointer-events: stroke;
+}
+
+/* From the core outwards, the order in which the records were made. */
+@keyframes develop {
+  from {
+    clip-path: circle(0 at 46% 40%);
+  }
+
+  to {
+    clip-path: circle(75% at 46% 40%);
+  }
+}
+
+/* The cases */
+
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(24rem, 1fr);
+  min-height: 100dvh;
+}
+
+/* The field */
+
+.field {
+  --gap: 1.5rem;
+  position: sticky;
+  top: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  background: var(--field);
+}
+
+.field :focus-visible {
+  outline-color: #fff;
+}
+
+.field ol {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  padding: 2.75rem 0 0 5.75rem;
+}
+
+.field li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  animation: appear 500ms var(--delay) var(--settle) backwards;
+}
+
+/* The chain: a node for each record, joined to the one above it. */
+.field li::before,
+.field li::after {
+  position: absolute;
+  left: -2.25rem;
+  content: "";
+  opacity: var(--strength);
+}
+
+.field li::before {
+  top: calc(var(--node, 50%) - 0.3125rem);
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+
+.field li:last-child::before {
+  background: currentColor;
+}
+
+.field li + li::after {
+  top: calc(var(--node, 50%) - 100% - var(--gap) + 0.3125rem);
+  left: calc(-1.9375rem - 0.75px);
+  height: calc(100% + var(--gap) - 0.625rem);
+  border-left: 1.5px solid;
+}
+
+.field svg {
+  flex: 1;
+  width: calc(100% + 0.75rem);
+  min-height: 0;
+  overflow: visible;
+  opacity: var(--strength);
+}
+
+.field path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: clamp(2.25px, 0.62cqw, 7px);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: d 700ms var(--settle);
+}
+
+.caption {
+  padding: 2.25rem 3.5rem 2.75rem;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.88);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The field while a case is open */
+
+.heading {
+  padding: 2.5rem 3.5rem 0;
+}
+
+.heading h2 {
+  max-width: 22em;
+  font-size: clamp(1.75rem, 4.6cqw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.heading p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.875rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.labelled ol {
+  --label: 1.75rem;
+  --node: calc((100% - var(--label)) / 2);
+  grid-auto-rows: minmax(0, 6.5rem);
+  align-content: end;
+}
+
+.label {
+  display: flex;
+  gap: 1rem;
+  height: var(--label);
+  /* Lines the text up with the first bar. */
+  padding: 0.375rem 3.5rem 0 3px;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: rgb(255 255 255 / 0.8);
+  white-space: nowrap;
+}
+
+.label strong,
+.label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label strong {
+  font-weight: 600;
+  color: #fff;
+}
+
+.label time {
+  margin-left: auto;
+}
+
+/* Too narrow for one line: what happened, then who did it and when. */
+@container (max-width: 44rem) {
+  .labelled ol {
+    --gap: 0.75rem;
+    --label: 3.25rem;
+  }
+
+  .label {
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+
+  .label strong {
+    width: 100%;
+  }
+}
+
+.labelled .caption {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9375rem;
+}
+
+.caption p {
+  max-width: 28rem;
+}
+
+.caption button {
+  flex: none;
+  min-width: 10.5rem;
+  padding: 0.75rem 1.25rem;
+  color: #1a2a9c;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.caption button:hover {
+  background: #dfe4ff;
+}
+
+/* The page beside it: one column, centred, so the margins stay even at any size. */
+
+.work {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.75rem clamp(1.5rem, 5vw, 5rem);
+}
+
+.work > * {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand svg {
+  width: 1.75rem;
+  height: auto;
+  color: var(--action);
+}
+
+h1 {
+  font-size: clamp(3rem, 4.4vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.lead {
+  margin: 1.5rem 0 2rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.notice {
+  margin: 1.75rem 0;
+  font-weight: 500;
+  color: var(--alert);
+}
+
+.lead + .notice {
+  margin-top: -1rem;
+}
+
+.primary {
+  display: block;
+  width: 100%;
+  padding: 1.125rem 4rem 1.125rem 1.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  color: var(--on-action);
+  text-align: left;
+  text-decoration: none;
+  background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10h23M17 2l8 8-8 8'/%3E%3C/svg%3E") right 1.5rem center / 1.5rem no-repeat;
+  border-radius: 0.875rem;
+  transition:
+    background-color 160ms,
+    background-position 240ms var(--settle);
+}
+
+.primary:hover {
+  background-color: var(--button-hover);
+  background-position-x: right 1.125rem;
+}
+
+.primary:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: var(--quiet);
+}
+
+.help {
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+/* The list of cases */
+
+.work > * {
+  animation: appear 400ms var(--settle) backwards;
+}
+
+.top {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.user {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.text {
+  flex: none;
+  padding: 0.75rem 0;
+  color: var(--action);
+  background: none;
+}
+
+.text:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.work h1 {
+  margin: clamp(2.5rem, 11vh, 7rem) 0 2rem;
+}
+
+.cases li {
+  position: relative;
+}
+
+.case {
+  display: block;
+  width: 100%;
+  padding: 1.125rem 0 1.125rem 2rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: inherit;
+  text-align: left;
+  background: none;
+}
+
+/* Joined like the records they contain. */
+.case::before,
+.cases > li:not(:last-child)::after {
+  position: absolute;
+  content: "";
+}
+
+.case::before {
+  top: 1.6875rem;
+  left: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--action);
+  border-radius: 50%;
+  transition: background-color 200ms;
+}
+
+.cases > li:not(:last-child)::after {
+  top: 2.4375rem;
+  bottom: -1.6875rem;
+  left: calc(0.375rem - 0.75px);
+  border-left: 1.5px solid var(--action);
+  opacity: 0.4;
+}
+
+.case[aria-current="true"]::before {
+  background: var(--action);
+}
+
+.title {
+  display: block;
+  font-size: clamp(1.3125rem, 1.5vw, 1.5625rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  transition: color 200ms;
+}
+
+.case:hover .title,
+.case[aria-current="true"] .title {
+  color: var(--action);
+}
+
+.meta {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+/* The people on a case, and changing them */
+
+.quiet {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.members {
+  padding: 0 0 1.5rem 2rem;
+}
+
+.members li + li {
+  border-top: 1px solid var(--quiet);
+}
+
+.member {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.6875rem 0;
+  font-weight: 500;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: none;
+}
+
+.member .quiet {
+  flex: none;
+}
+
+button.member:hover > :first-child,
+.member[aria-expanded="true"] > :first-child {
+  color: var(--action);
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  margin: 0.25rem 0 1rem;
+  background: var(--quiet);
+  border-radius: 0.875rem;
+}
+
+.panel .notice,
+.opening .notice {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+}
+
+.solid {
+  padding: 0.6875rem 1.125rem;
+  color: var(--on-action);
+  background: var(--button);
+  border-radius: 0.625rem;
+}
+
+.solid:hover {
+  background: var(--button-hover);
+}
+
+button:disabled:not(.primary) {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.danger {
+  color: var(--alert);
+}
+
+.sections {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.sections .text {
+  color: var(--muted);
+}
+
+.sections [aria-current="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--action);
+}
+
+.sections .solid {
+  margin-left: auto;
+}
+
+.input label,
+.roles legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 0.375rem;
+  font-weight: 500;
+}
+
+input[type="text"],
+.picked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 3.125rem;
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--page);
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+  outline: 0;
+  transition: box-shadow 160ms;
+}
+
+input[type="text"]:focus {
+  box-shadow: inset 0 0 0 2.5px var(--action);
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+.found {
+  padding: 0.375rem;
+  margin-top: 0.375rem;
+  background: var(--page);
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+}
+
+.found button {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font-weight: 500;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-radius: 0.5rem;
+}
+
+.found button:hover {
+  background: var(--quiet);
+}
+
+.found > .quiet {
+  padding: 0.5rem 0.625rem;
+}
+
+.roles {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.roles div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.roles label {
+  position: relative;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--page);
+  border-radius: 0.625rem;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+}
+
+.roles label:has(:checked) {
+  color: var(--on-action);
+  background: var(--button);
+  box-shadow: none;
+}
+
+.roles label:has(:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.roles input {
+  position: absolute;
+  opacity: 0;
+}
+
+.opening {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.opening .text {
+  justify-self: start;
+}
+
+.limit {
+  padding-top: 3rem;
+  margin-top: auto;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  /* The print first, with the card laid over its lower edge. */
+  .gate {
+    align-items: end;
+    justify-items: center;
+    padding: 40dvh 1.25rem 1.5rem;
+  }
+
+  .print {
+    inset: 1.25rem 1.25rem auto;
+    width: calc(100% - 2.5rem);
+    height: 56dvh;
+    margin: 0;
+  }
+
+  .card {
+    padding: 1.75rem;
+  }
+
+  .story {
+    position: static;
+    z-index: 1;
+    width: 100%;
+    margin-top: 1.25rem;
+  }
+
+  /* Cases first, then the chosen case's chain. */
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .field {
+    --gap: 0.75rem;
+    position: static;
+    order: 1;
+    height: auto;
+  }
+
+  .field ol {
+    padding: 1.5rem 0 0 3rem;
+  }
+
+  .field li::before,
+  .field li::after {
+    margin-left: 0.5rem;
+  }
+
+  .field:not(.labelled) li:nth-last-child(n + 6) {
+    display: none;
+  }
+
+  .caption {
+    padding: 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .work {
+    padding: 1.25rem 1.25rem 2rem;
+  }
+
+  .work h1 {
+    margin: 2rem 0 0.75rem;
+  }
+
+  .limit {
+    padding-top: 1.5rem;
+  }
+
+  .heading {
+    padding: 2rem 1.25rem 0;
+  }
+
+  .labelled ol {
+    --node: 1.625rem;
+    grid-auto-rows: 1fr;
+    flex: none;
+  }
+
+  .labelled svg {
+    flex: none;
+    height: 3.25rem;
+  }
+
+  /* Rows can grow here, so long names wrap instead of being cut off. */
+  .label {
+    height: auto;
+    padding-right: 1.25rem;
+  }
+
+  .label strong,
+  .label span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .label time {
+    margin-left: 0;
+  }
+
+  .labelled .caption {
+    flex-direction: column;
+    gap: 1.25rem;
+    align-items: stretch;
+    padding-bottom: 2rem;
+  }
+}
+
+/* Two-line labels in a short window leave room for the newest three records. */
+@media (min-width: 901px) and (max-width: 1290px) and (max-height: 800px) {
+  .labelled li:nth-last-child(n + 4),
+  .labelled li:nth-last-child(3)::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

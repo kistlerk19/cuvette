@@ -1,13 +1,32 @@
-use std::{fs, net::SocketAddr, path::PathBuf, time::Duration};
+mod administration;
+#[cfg(test)]
+mod administration_tests;
+mod administrators;
+mod cases;
+mod login;
+#[cfg(test)]
+mod login_tests;
+mod oidc;
+
+use std::{
+    fs,
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
 use anyhow::{Context, Result, ensure};
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
 use clap::{Parser, Subcommand};
+use login::App;
+use oidc::Provider;
 use serde_json::{Value, json};
 use sqlx::{
     Executor, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions, PgSslMode},
 };
+use url::Url;
 
 #[derive(Parser)]
 #[command(version)]
@@ -32,11 +51,32 @@ struct Args {
 enum Command {
     /// Apply database migrations
     Migrate,
+    /// Appoint the people who open cases. Needs the database password, not a login
+    Administrator {
+        #[command(subcommand)]
+        change: administrators::Change,
+    },
     /// Run the HTTP API
     Serve {
         #[arg(long, env = "VETTE_LISTEN", default_value = "127.0.0.1:8080")]
         listen: SocketAddr,
+        #[command(flatten)]
+        login: LoginArgs,
     },
+}
+
+#[derive(clap::Args)]
+struct LoginArgs {
+    /// Address people type into the browser
+    #[arg(long, env = "VETTE_PUBLIC_URL")]
+    public_url: Url,
+    /// Issuer exactly as the identity provider spells it
+    #[arg(long, env = "VETTE_OIDC_ISSUER")]
+    oidc_issuer: String,
+    #[arg(long, env = "VETTE_OIDC_CLIENT_ID", default_value = "vette")]
+    oidc_client_id: String,
+    #[arg(long, env = "VETTE_OIDC_CLIENT_SECRET_FILE")]
+    oidc_client_secret_file: PathBuf,
 }
 
 #[tokio::main]
@@ -49,14 +89,19 @@ async fn main() -> Result<()> {
             let pool = PgPool::connect_with(options).await.context("connecting to Postgres")?;
             sqlx::migrate!("../../db/migrations").run(&pool).await?;
         }
-        Command::Serve { listen } => {
+        Command::Administrator { change } => {
+            let pool = PgPool::connect_with(options).await.context("connecting to Postgres")?;
+            administrators::run(change, &pool).await?;
+        }
+        Command::Serve { listen, login } => {
             ensure!(
                 listen.ip().is_loopback(),
-                "refusing to listen on {listen}: the API has no authentication or TLS yet"
+                "refusing to listen on {listen}: the API has no TLS; put a TLS proxy on this machine"
             );
+            let app = app(app_pool(options), login)?;
             let listener = tokio::net::TcpListener::bind(listen).await?;
             tracing::info!(%listen, "listening");
-            axum::serve(listener, router(app_pool(options)))
+            axum::serve(listener, router(app))
                 .with_graceful_shutdown(async {
                     let _ = tokio::signal::ctrl_c().await;
                 })
@@ -66,16 +111,28 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
+fn read_secret(path: &Path) -> Result<String> {
+    let secret = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    Ok(secret.trim_end().to_owned())
+}
+
+fn app(pool: PgPool, args: LoginArgs) -> Result<App> {
+    oidc::require_secure(&args.public_url)?;
+    let origin = args.public_url.origin().ascii_serialization();
+    let secret = read_secret(&args.oidc_client_secret_file)?;
+    let oidc = Provider::new(args.oidc_issuer, args.oidc_client_id, secret, origin.clone())?;
+    Ok(App { pool, oidc: Arc::new(oidc), origin })
+}
+
 fn db_options(args: &Args) -> Result<PgConnectOptions> {
-    let password = fs::read_to_string(&args.db_password_file)
-        .with_context(|| format!("reading {}", args.db_password_file.display()))?;
+    let password = read_secret(&args.db_password_file)?;
     let local = matches!(args.db_host.as_str(), "127.0.0.1" | "::1" | "localhost");
     Ok(PgConnectOptions::new()
         .host(&args.db_host)
         .port(args.db_port)
         .database(&args.db_name)
         .username(&args.db_user)
-        .password(password.trim_end())
+        .password(&password)
         .ssl_mode(if local { PgSslMode::Prefer } else { PgSslMode::VerifyFull }))
 }
 
@@ -92,16 +149,16 @@ fn app_pool(options: PgConnectOptions) -> PgPool {
         .connect_lazy_with(options)
 }
 
-fn router(pool: PgPool) -> Router {
-    Router::new()
+fn router(app: App) -> Router {
+    login::routes(&app)
         .route("/healthz", get(|| async { Json(json!({ "status": "ok" })) }))
         .route("/readyz", get(ready))
-        .with_state(pool)
+        .with_state(app)
 }
 
-async fn ready(State(pool): State<PgPool>) -> (StatusCode, Json<Value>) {
+async fn ready(State(app): State<App>) -> (StatusCode, Json<Value>) {
     // Reads a real table, so a missing migration or grant also counts as not ready.
-    match sqlx::query("select from cases limit 1").execute(&pool).await {
+    match sqlx::query("select from cases limit 1").execute(&app.pool).await {
         Ok(_) => (StatusCode::OK, Json(json!({ "status": "ok" }))),
         Err(error) => {
             tracing::error!(%error, "readiness check failed");
@@ -118,14 +175,20 @@ mod tests {
 
     async fn status(path: &str) -> StatusCode {
         let unreachable = PgConnectOptions::new().host("127.0.0.1").port(1);
+        let oidc = Provider::new("http://127.0.0.1:1".into(), "".into(), "".into(), "".into());
+        let app = App {
+            pool: app_pool(unreachable),
+            oidc: Arc::new(oidc.unwrap()),
+            origin: String::new(),
+        };
         let request = Request::get(path).body(Body::empty()).unwrap();
-        router(app_pool(unreachable)).oneshot(request).await.unwrap().status()
+        router(app).oneshot(request).await.unwrap().status()
     }
 
     #[tokio::test]
     async fn liveness_does_not_depend_on_the_database_but_readiness_does() {
         assert_eq!(status("/healthz").await, StatusCode::OK);
         assert_eq!(status("/readyz").await, StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(status("/cases").await, StatusCode::NOT_FOUND);
+        assert_eq!(status("/api/me").await, StatusCode::UNAUTHORIZED);
     }
 }

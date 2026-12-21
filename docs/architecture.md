@@ -75,13 +75,7 @@ not accept components that rely on them.
 
 ## Build order
 
-1. Case administration: opening cases and managing members, with every change recorded.
-2. Signed ledger checkpoints, with keys in an HSM and copies on a separate system.
-3. Intake through the API, using the same `vette-core` path as the CLI.
-4. An analyzer runner that checks `input_sha256` and records each run as a custody event.
-5. dfVFS for disk images, then Plaso timelines, then Volatility 3 for memory.
-6. Reports, and export in the CASE/UCO format for exchange with other tools.
-7. Offline release: signed artifacts, SBOM, vendored dependencies.
+In [roadmap.md](roadmap.md), with what each step takes from comparable products.
 
 ## Open decisions
 
@@ -89,5 +83,5 @@ not accept components that rely on them.
   CJIS or a national scheme), hosting and retention rules.
 - **Scope.** This assumes evidence that has already been acquired. Live collection from
   endpoints would be a separate product with its own legal and security review.
-- **Licences.** Volatility 3 has its own licence. Get legal review before
-  redistributing it or any other analyzer dependency.
+- **Licences.** Get legal review before redistributing Volatility 3 or any other analyzer
+  dependency. The [roadmap](roadmap.md) lists what is known about each.

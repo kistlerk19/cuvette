@@ -49,4 +49,4 @@ login cookies on plain `localhost`.
 | `analyzers` | Sandboxed Python parsers and their contract |
 | `web` | Svelte interface |
 | `deploy` | Local development services, and the Keycloak theme that matches the interface |
-| `docs` | [Architecture and stack](docs/architecture.md), [threat model](docs/threat-model.md) |
+| `docs` | [Architecture and stack](docs/architecture.md), [roadmap](docs/roadmap.md), [threat model](docs/threat-model.md) |

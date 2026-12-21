@@ -1,0 +1,34 @@
+{
+  "realm": "vette",
+  "displayName": "Vette",
+  "loginTheme": "vette",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "vette",
+      "secret": "${VETTE_OIDC_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5180/api/callback"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5180/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "7d3f0b52-4c1e-4f7a-9a52-1f0c6f2f9e11",
+      "username": "examiner",
+      "enabled": true,
+      "firstName": "Test",
+      "lastName": "Examiner",
+      "email": "examiner@example.test",
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "${VETTE_DEV_USER_PASSWORD}", "temporary": false }
+      ]
+    }
+  ]
+}

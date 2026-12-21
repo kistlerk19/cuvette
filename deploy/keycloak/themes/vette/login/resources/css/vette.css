@@ -1,0 +1,377 @@
+/* Repeats the colours, field and form styles of web/src/style.css. Change both together. */
+@font-face {
+  font-family: "Public Sans Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/public-sans.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --page: light-dark(#ffffff, #0f111a);
+  --ink: light-dark(#12141d, #eceef6);
+  --muted: light-dark(#565b6c, #a2a8bb);
+  --quiet: light-dark(#eef0f5, #1d2130);
+  --rule: light-dark(#c9cede, #3a4055);
+  --field: light-dark(#2036c9, #1a2a9c);
+  --action: light-dark(#2036c9, #a9b5ff);
+  --button: light-dark(#2036c9, #3d55ea);
+  --button-hover: light-dark(#182aa3, #5268f2);
+  --on-action: #ffffff;
+  --alert: light-dark(#b3261e, #ffb4a8);
+  font: 1rem/1.55 "Public Sans Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body,
+h1,
+p,
+ol {
+  padding: 0;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+/* The field */
+
+.field {
+  --gap: 1.5rem;
+  position: fixed;
+  inset: 0 auto 0 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - var(--side));
+  overflow: hidden;
+  color: #fff;
+  background: var(--field);
+}
+
+.field ol {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  padding: 2.75rem 0 0 5.75rem;
+  list-style: none;
+}
+
+.field li {
+  position: relative;
+  display: flex;
+}
+
+.field li::before,
+.field li::after {
+  position: absolute;
+  left: -2.25rem;
+  content: "";
+  opacity: var(--strength);
+}
+
+.field li::before {
+  top: calc(50% - 0.3125rem);
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+
+.field li:last-child::before {
+  background: currentColor;
+}
+
+.field li + li::after {
+  top: calc(-50% - var(--gap) + 0.3125rem);
+  left: calc(-1.9375rem - 0.75px);
+  height: calc(100% + var(--gap) - 0.625rem);
+  border-left: 1.5px solid;
+}
+
+.field svg {
+  flex: none;
+  width: calc(100% + 0.75rem);
+  height: 100%;
+  overflow: visible;
+  opacity: var(--strength);
+}
+
+.field path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: clamp(2.25px, 0.62cqw, 7px);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.caption {
+  padding: 2.25rem 3.5rem 2.75rem;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.88);
+}
+
+/* The page beside it */
+
+.page {
+  /* The second column of Vette's own grid: 1.2fr beside at least 24rem. */
+  --side: max(24rem, 100vw / 2.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--side);
+  min-height: 100dvh;
+  padding: 2.75rem clamp(1.5rem, 5vw, 5rem);
+  margin-left: auto;
+}
+
+.page > * {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand::before {
+  width: 1.75rem;
+  height: 1.625rem;
+  content: "";
+  background: var(--action);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20'%3E%3Cpath d='M2 7v6M6.5 2v16M11 5v10M15.5 .5v19M20 7.5v5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.form > header {
+  padding-top: 3rem;
+  margin-top: auto;
+}
+
+#kc-content {
+  padding-bottom: 3rem;
+  margin-bottom: auto;
+}
+
+h1 {
+  margin-bottom: 2.75rem;
+  font-size: clamp(3rem, 4.4vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+#kc-content p,
+#kc-username {
+  margin-bottom: 1.75rem;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.form a {
+  color: var(--action);
+  text-underline-offset: 0.2em;
+}
+
+.notice {
+  margin-bottom: 1.75rem;
+  font-weight: 500;
+}
+
+.alert-error,
+.error {
+  color: var(--alert);
+}
+
+label {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Open fields on a rule, so the page stays white. The rule carries the focus. */
+input:is([type="text"], [type="password"], [type="email"], [type="tel"], [type="number"]) {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  padding: 0;
+  margin-bottom: 2rem;
+  font: 500 1.5rem/1 "Public Sans Variable", system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -2px var(--rule);
+  outline: 0;
+  transition: box-shadow 160ms;
+}
+
+input[type]:not([type="submit"]):hover {
+  box-shadow: inset 0 -2px var(--muted);
+}
+
+input[type]:not([type="submit"]):focus {
+  box-shadow: inset 0 -3px var(--action);
+}
+
+input[type][aria-invalid="true"] {
+  box-shadow: inset 0 -2px var(--alert);
+}
+
+/* Browsers paint their own ground behind saved passwords. */
+input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 9999s;
+}
+
+label:has(+ input:focus),
+label:has(+ .password input:focus) {
+  color: var(--action);
+}
+
+.error {
+  display: block;
+  margin: -1.25rem 0 2rem;
+  font-weight: 500;
+}
+
+.password {
+  position: relative;
+}
+
+.password input[type] {
+  padding-right: 3.5rem;
+}
+
+.password button {
+  position: absolute;
+  inset: 0.375rem -0.625rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.password button:hover {
+  color: var(--action);
+}
+
+.password i {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.show {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6Z'/%3E%3Ccircle cx='10' cy='10' r='2.6'/%3E%3C/svg%3E");
+}
+
+.hide {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6ZM3 17 17 3'/%3E%3C/svg%3E");
+}
+
+input[type="submit"],
+.form button:not(.password button) {
+  width: 100%;
+  padding: 1.375rem 4.5rem 1.375rem 1.75rem;
+  margin-top: 0.75rem;
+  font: inherit;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--on-action);
+  text-align: left;
+  cursor: pointer;
+  background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10h23M17 2l8 8-8 8'/%3E%3C/svg%3E") right 1.75rem center / 1.625rem no-repeat;
+  border: 0;
+  border-radius: 1rem;
+  transition:
+    background-color 160ms,
+    background-position 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+input[type="submit"]:hover {
+  background-color: var(--button-hover);
+  background-position-x: right 1.375rem;
+}
+
+input[type="submit"]:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: var(--quiet);
+}
+
+.help {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .page {
+    --side: 0px;
+    width: auto;
+    padding: calc(34dvh + 1.25rem) 1.25rem 2rem;
+  }
+
+  .field {
+    --gap: 0.75rem;
+    position: absolute;
+    bottom: auto;
+    height: 34dvh;
+  }
+
+  .field ol {
+    padding: 1.5rem 0 0 3rem;
+  }
+
+  .field li::before,
+  .field li::after {
+    margin-left: 0.5rem;
+  }
+
+  .field li:nth-last-child(n + 6) {
+    display: none;
+  }
+
+  .caption {
+    padding: 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .form > header {
+    padding-top: 2rem;
+    margin-top: 0;
+  }
+
+  h1 {
+    margin-bottom: 1.75rem;
+  }
+}
